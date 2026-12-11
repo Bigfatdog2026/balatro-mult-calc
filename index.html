@@ -1,1 +1,31 @@
-<!doctype html><meta charset=utf-8><title>Balatro 倍率计算器</title><style>body{font-family:system-ui;max-width:640px;margin:2em auto}input{width:5em}</style><h2>小丑牌筹码/倍率计算器</h2><label>基础筹码 <input id=c type=number value=10></label><br><label>基础倍率 <input id=m type=number value=1></label><div id=list></div><button onclick=add()>添加加成</button><pre id=out></pre><script>function add(){const d=document.createElement('div');d.innerHTML='<select><option>+chips</option><option>+mult</option><option>xmult</option></select> <input type=number value=1> <button onclick=this.parentNode.remove()>删</button>';list.appendChild(d)}function calc(){let C=+c.value,M=+m.value;const s=[];for(const d of list.children){const t=d.querySelector('select').value,v=+d.querySelector('input').value;if(t=='+chips'){C+=v;s.push('筹码+'+v+' = '+C)}else if(t=='+mult'){M+=v;s.push('倍率+'+v+' = '+M)}}for(const d of list.children){const t=d.querySelector('select').value,v=+d.querySelector('input').value;if(t=='xmult'){M*=v;s.push('倍率×'+v+' = '+M)}}s.push('总分 = '+C+' × '+M+' = '+(C*M));out.textContent=s.join('\n')}setInterval(calc,200)</script>
+<!doctype html><meta charset=utf-8><title>Balatro 倍率计算器</title>
+<style>
+body{font-family:system-ui;max-width:720px;margin:2em auto;background:#1b1b1f;color:#eee;padding:0 1em}
+input,select,button{font-size:14px;padding:3px 6px;margin:2px}
+input{width:6em}button{cursor:pointer;background:#2e7d5b;color:#fff;border:0;border-radius:4px}
+button.del{background:#7d2e3a}
+#out{font-size:18px;font-weight:bold;color:#ffd166}
+.row{margin:4px 0}
+#steps{margin-top:14px;padding:10px;background:#26262c;border-radius:6px;border:1px solid #3a3a44}
+.step{padding:4px 0;border-bottom:1px dashed #3a3a44;font-family:ui-monospace,monospace}
+.step:last-child{border-bottom:0}.total{color:#ffd166;font-weight:bold}
+</style>
+<h2>小丑牌筹码/倍率计算器</h2>
+<label>基础筹码 <input id=c type=number value=10></label><br>
+<label>基础倍率 <input id=m type=number value=4></label>
+<div id=list></div>
+<button onclick=add()>添加加成</button><button onclick=compute()>计算</button>
+<div id=out></div><div id=steps></div>
+<button id=nextbtn onclick=nextStep()>下一步</button><button id=allbtn onclick=showAll()>全部显示</button>
+<script>
+function add(kind,val){const d=document.createElement('div');d.className='row';const s=document.createElement('select');['+筹码','+倍率','×倍率'].forEach((t,i)=>{const o=document.createElement('option');o.value=['+c','+m','xm'][i];o.textContent=t;s.appendChild(o)});if(kind)s.value=kind;const inp=document.createElement('input');inp.type='number';inp.step='any';inp.value=val!=null?val:1;const b=document.createElement('button');b.className='del';b.textContent='删';b.onclick=()=>d.remove();d.append(s,inp,b);document.getElementById('list').appendChild(d)}
+function readAll(){const C=Number(c.value)||0,M=Number(m.value)||0;const els=[...list.children].map(r=>({sel:r.querySelector('select').value,v:Number(r.querySelector('input').value)||0}));return{C,M,els}}
+function calc(){const{C,M,els}=readAll();let chips=C,mult=M;els.forEach(e=>{if(e.sel==='+c')chips+=e.v;else if(e.sel==='+m')mult+=e.v});els.filter(e=>e.sel==='xm').forEach(e=>{mult*=e.v});out.textContent='得分 = '+chips+' × '+mult+' = '+(chips*mult);return{C,M,els,chips,mult}}
+let stepList=[],stepIdx=0;
+function buildSteps(){const{C,M,els}=readAll();const steps=[];const pc=els.filter(e=>e.sel==='+c').reduce((a,e)=>a+e.v,0);const pm=els.filter(e=>e.sel==='+m').reduce((a,e)=>a+e.v,0);const chips=C+pc;let mult=M+pm;steps.push('起手：筹码 '+C+'，倍率 '+M);if(pc)steps.push('+筹码合计 '+pc+' → 筹码 = '+C+'+'+pc+' = '+chips);if(pm)steps.push('+倍率合计 '+pm+' → 倍率 = '+M+'+'+pm+' = '+mult+'（加法先全部结算）');els.filter(e=>e.sel==='xm').forEach((e,i)=>{const bef=mult;mult=bef*e.v;steps.push('第'+(i+1)+'张 ×'+e.v+'：'+bef+' × '+e.v+' = '+mult+' ｜ 当前得分 = '+chips+' × '+mult+' = '+(chips*mult))});steps.push({t:'总分 = '+chips+' × '+mult+' = '+(chips*mult),total:true});return steps}
+function render(){stepsEl=document.getElementById('steps');stepsEl.innerHTML='';stepList.slice(0,stepIdx).forEach((s,i)=>{const d=document.createElement('div');d.className='step'+(s.total?' total':'');d.textContent=(i+1)+'. '+(s.t||s);stepsEl.appendChild(d)})}
+function compute(){calc();stepList=buildSteps().map(s=>typeof s==='string'?{t:s}:s);stepIdx=0;render();document.getElementById('nextbtn').style.display='';document.getElementById('allbtn').style.display=''}
+function nextStep(){stepIdx=Math.min(stepIdx+1,stepList.length);render();if(stepIdx>=stepList.length)document.getElementById('nextbtn').style.display='none'}
+function showAll(){stepIdx=stepList.length;render();document.getElementById('nextbtn').style.display='none'}
+add('xm',2);add('xm',1.5);add('+m',3);
+</script>
